@@ -46,8 +46,8 @@ Decisions made once, here, for every droid:
 - **Prices are in Yahoo's quote currency**, which is pence for the LSE.
 - **One symbol mapping.** `to_yahoo_symbol` turns a Trading212 ticker into a Yahoo symbol
   (`AAPL_US_EQ` → `AAPL`, `BRK_B_US_EQ` → `BRK-B`, `NGl_EQ` → `NG.L`, `ASMLa_EQ` → `ASML.AS`).
-  Tickers that Trading212 kept from an earlier listing are listed in `KNOWN_SYMBOLS`
-  (`VACQ_US_EQ` → `RKLB`), and a droid's own configuration can override any of them. Unknown
+  Tickers that Trading212 kept from an earlier listing, or that lack an exchange code, are listed
+  in `KNOWN_SYMBOLS` (`VACQ_US_EQ` → `RKLB`, `SQ_US_EQ` → `XYZ`, `CSP1_EQ` → `CSP1.L`), and a droid's own configuration can override any of them. Unknown
   formats raise `SymbolError` rather than guessing.
 
 ### Caching

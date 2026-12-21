@@ -14,6 +14,10 @@ from t2core.prices import SymbolError, to_yahoo_symbol
         ("SAPd_EQ", "SAP.DE"),
         ("SHOP_CA_EQ", "SHOP.TO"),
         ("VACQ_US_EQ", "RKLB"),
+        ("IPOE_US_EQ", "SOFI"),
+        ("SQ_US_EQ", "XYZ"),
+        ("GILDl_EQ", "ALRT.L"),
+        ("CSP1_EQ", "CSP1.L"),
     ],
 )
 def test_maps_trading212_tickers(t212: str, yahoo: str) -> None:

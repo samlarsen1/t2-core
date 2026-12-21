@@ -25,9 +25,13 @@ EXCHANGE_SUFFIX: dict[str, str] = {
 COUNTRY_SUFFIX: dict[str, str] = {"US": "", "CA": ".TO"}
 
 # Trading212 tickers whose code isn't the company's symbol, usually because Trading212 kept the
-# code of a SPAC or an earlier listing after a merger or rename.
+# code of a SPAC or an earlier listing after a merger or rename, or left out the exchange code.
 KNOWN_SYMBOLS: dict[str, str] = {
     "VACQ_US_EQ": "RKLB",  # Rocket Lab, listed through the Vector Acquisition SPAC
+    "IPOE_US_EQ": "SOFI",  # SoFi Technologies, listed through the Social Capital IPOE SPAC
+    "SQ_US_EQ": "XYZ",  # Block, renamed from SQ
+    "GILDl_EQ": "ALRT.L",  # Defence Holdings, renamed from Guild Esports
+    "CSP1_EQ": "CSP1.L",  # iShares Core S&P 500 (Acc), London, without an exchange code
 }
 
 _COUNTRY_RE = re.compile(r"^(?P<symbol>.+)_(?P<country>[A-Z]{2})_EQ$")
