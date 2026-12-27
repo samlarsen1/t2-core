@@ -1,6 +1,6 @@
 # T2-CORE
 
-uv project (Python 3.12), `src/t2core`: the shared library for the T2 droids. Version 0.1.0 holds
+uv project (Python 3.12), `src/t2core`: the shared library for the T2 droids. It holds
 the price store (`t2core.prices`): one Yahoo Finance source, one Trading212 → Yahoo symbol
 mapping, and one SQLite cache.
 
@@ -38,8 +38,8 @@ uv run t2-prices update SYMBOL... [--t212] [--since DATE]
   every droid.
 - **Never create, read, edit, copy or link `.env` files.** Only write `.env.example` with placeholders.
 - **Keep the documents generic.** No personal names, machine names or home-directory paths.
-- **Only a new version is released.** A pull request that changes the code, its dependencies or anything
-  else that gets released raises the version in `pyproject.toml` (and `uv.lock`). The `New version`
-  check enforces it: never skip or loosen it. `version.yml` is a copy; the original is in `t2-hq`.
+- **Never write a full version in a file.** `VERSION` has the first two numbers. Raise it only for a
+  feature or a breaking change. The last number is counted from the release tags after the merge
+  (`versions.py` in `t2-hq`), and nothing is released automatically: a maintainer tags this library.
 - Git: commit only on `feature/<name>`, `bug/<name>`, `task/<name>` or `hotfix/<name>` branches;
   never directly on `main`.

@@ -1,6 +1,6 @@
 # t2-core
 
-Shared library for the T2 droids. Version 0.1.0 holds one thing: **the price store**, one daily
+Shared library for the T2 droids. It holds one thing: **the price store**, one daily
 price source and cache that every droid, the trade ledger and the backtester can share.
 
 ## Part of the T2 system
