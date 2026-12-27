@@ -38,5 +38,8 @@ uv run t2-prices update SYMBOL... [--t212] [--since DATE]
   every droid.
 - **Never create, read, edit, copy or link `.env` files.** Only write `.env.example` with placeholders.
 - **Keep the documents generic.** No personal names, machine names or home-directory paths.
+- **Only a new version is released.** A pull request that changes the code, its dependencies or anything
+  else that gets released raises the version in `pyproject.toml` (and `uv.lock`). The `New version`
+  check enforces it: never skip or loosen it. `version.yml` is a copy; the original is in `t2-hq`.
 - Git: commit only on `feature/<name>`, `bug/<name>`, `task/<name>` or `hotfix/<name>` branches;
   never directly on `main`.
