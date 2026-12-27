@@ -3,7 +3,7 @@
 Completed bars are cached; today's bar may still be moving, so it is returned but never stored.
 An update downloads only the last few cached days through today. If their adjusted closes no
 longer match Yahoo's (Yahoo re-adjusts past prices after a dividend or split), the symbol's
-cache is dropped and its full history downloaded again.
+full history is downloaded again and replaces the cache, unless the new history is incomplete.
 
 The file can be deleted at any time; the next request downloads full histories again.
 """
@@ -30,6 +30,10 @@ DEFAULT_DB = Path("var/prices.db")
 OVERLAP_BARS = 5
 # A cached adjusted close may differ from Yahoo's by this much before the cache is stale
 CLOSE_RTOL = 1e-3
+# A full download replaces the cached bars only if it starts at most this much later than them...
+START_TOLERANCE = timedelta(days=7)
+# ...and has at least this share of their number of days over the same period
+MIN_DAYS_RATIO = 0.8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bars (
@@ -152,8 +156,12 @@ class PriceStore:
     def update(self, symbol: str, start: date, today: date | None = None) -> Bar | None:
         """Make the cache cover ``start`` up to yesterday, downloading as little as possible.
 
+        If a full download is clearly less complete than the cached bars, the cache is left as
+        it is, a warning is logged, and the next update tries again.
+
         Returns:
-            Today's bar if Yahoo has one yet (not cached), else ``None``.
+            Today's bar if Yahoo has one yet (not cached), else ``None``. Also ``None`` if the
+            download was incomplete: its prices may be adjusted differently from the cached ones.
 
         Raises:
             PriceError: If the download fails.
@@ -177,10 +185,19 @@ class PriceStore:
                 self._save(symbol, fresh, today, history_start=None)
                 return _live_bar(fresh, today)
             logger.info("price cache stale for %s; downloading full history", symbol)
+            start = date.fromisoformat(row[0])  # all that is cached, not only what was asked for
 
         full = self._fetcher.history(symbol, start, end)
         if not full.bars:
             raise PriceError(f"Yahoo returned no prices for {symbol} since {start}")
+        stored = [b.day for b in self.cached_bars(symbol, date.min, date.max)]
+        if not _is_complete(stored, full):
+            logger.warning(
+                "incomplete history for %s: %d days from %s, but %d cached from %s; keeping the"
+                " cached prices",
+                symbol, len(full.bars), full.bars[0].day, len(stored), stored[0],
+            )
+            return None
         self._save(symbol, full, today, history_start=start, replace=True)
         return _live_bar(full, today)
 
@@ -231,6 +248,16 @@ def _overlap_matches(cached: dict[date, float], fresh: History) -> bool:
     if not common:
         return False
     return all(math.isclose(cached[d], returned[d], rel_tol=CLOSE_RTOL) for d in common)
+
+
+def _is_complete(stored: list[date], full: History) -> bool:
+    """True if ``full`` covers the ``stored`` days (oldest first) well enough to replace them."""
+    if not stored:
+        return True
+    if full.bars[0].day > stored[0] + START_TOLERANCE:
+        return False
+    same_period = sum(stored[0] <= b.day <= stored[-1] for b in full.bars)
+    return same_period >= MIN_DAYS_RATIO * len(stored)
 
 
 def _live_bar(history: History, today: date) -> Bar | None:

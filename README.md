@@ -57,8 +57,12 @@ Decisions made once, here, for every droid:
 - Completed bars are cached. Today's bar may still be moving, so it is returned but never stored.
 - A request that the cache already covers downloads only the last five cached days through
   today. If their adjusted closes no longer match Yahoo's (Yahoo re-adjusts history after a
-  dividend or split), that symbol's cache is dropped and its full history downloaded again.
+  dividend or split), that symbol's full history is downloaded again and replaces the cache.
 - A request that starts earlier than anything cached downloads the full window.
+- A full download never replaces a more complete cache. If it starts more than seven days later
+  than the cached bars, or has under 80% of their days over the same period, the cached bars are
+  kept and a warning is logged. That request returns the cached bars only, without today's, and
+  the next one tries again. If Yahoo has really dropped the older prices, delete the file.
 - The file is always safe to delete; the next request downloads full histories again.
 
 ### Command line

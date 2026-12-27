@@ -142,3 +142,87 @@ def test_store_survives_reopening(tmp_path: Path, yahoo: FakeYahoo) -> None:
     path = tmp_path / "prices.db"
     PriceStore(path, yahoo).history("NVDA", date(2026, 11, 2), TODAY)
     assert PriceStore(path, yahoo).cached_bars("NVDA", date.min, date.max)
+
+
+def test_short_answer_keeps_the_stored_history(
+    store: PriceStore, yahoo: FakeYahoo, caplog: pytest.LogCaptureFixture
+) -> None:
+    start = date(2025, 1, 6)
+    yahoo.dividends = [(date(2026, 6, 4), 0.32)]
+    store.history("NG.L", start, TODAY)
+    stored = store.cached_bars("NG.L", date.min, date.max)
+    complete = yahoo.closes
+    yahoo.adjust = 0.97
+    yahoo.dividends = []
+
+    for day in (TODAY - timedelta(1), TODAY):
+        yahoo.closes = {day: complete[day]}
+        caplog.clear()
+        assert store.history("NG.L", start, TODAY) == stored  # no differently adjusted live bar
+        assert "incomplete history for NG.L" in caplog.text
+    assert store.cached_bars("NG.L", date.min, date.max) == stored
+    assert store.dividends("NG.L", date.min, date.max) == [(date(2026, 6, 4), 0.32)]
+
+    yahoo.closes = complete  # the next complete answer replaces them
+    bars = store.history("NG.L", start, TODAY)
+    assert [b.day for b in bars] == weekdays(start, TODAY + timedelta(1))
+    assert all(b.adj_close == pytest.approx(b.close * 0.97) for b in bars)
+
+
+def test_history_with_many_missing_days_keeps_the_stored_history(
+    store: PriceStore, yahoo: FakeYahoo
+) -> None:
+    start = date(2026, 1, 5)
+    store.history("NG.L", start, TODAY)
+    stored = store.cached_bars("NG.L", date.min, date.max)
+    yahoo.adjust = 0.97
+    yahoo.closes = {d: c for d, c in yahoo.closes.items() if d.weekday() in (0, 3)}
+
+    store.history("NG.L", start, TODAY)
+
+    assert store.cached_bars("NG.L", date.min, date.max) == stored
+
+
+def test_short_answer_to_an_earlier_start_keeps_the_stored_history(
+    store: PriceStore, yahoo: FakeYahoo
+) -> None:
+    store.history("NVDA", date(2026, 1, 5), TODAY)
+    stored = store.cached_bars("NVDA", date.min, date.max)
+    complete = yahoo.closes
+    yahoo.closes = {TODAY: complete[TODAY]}
+    store.history("NVDA", date(2025, 6, 2), TODAY)
+    assert store.cached_bars("NVDA", date.min, date.max) == stored
+
+    yahoo.closes = complete  # the earlier start still isn't covered, so it is asked for again
+    assert store.history("NVDA", date(2025, 6, 2), TODAY)[0].day == date(2025, 6, 2)
+
+
+def test_readjusted_prices_with_a_later_start_replace_the_whole_history(
+    store: PriceStore, yahoo: FakeYahoo
+) -> None:
+    start = date(2025, 6, 2)
+    store.history("NG.L", start, TODAY)
+    yahoo.adjust = 0.97
+
+    bars = store.history("NG.L", date(2026, 6, 1), TODAY)
+
+    assert bars[0].day == date(2026, 6, 1)
+    cached = store.cached_bars("NG.L", date.min, date.max)
+    assert [b.day for b in cached] == weekdays(start, TODAY)
+    assert all(b.adj_close == pytest.approx(b.close * 0.97) for b in cached)
+
+
+def test_recently_listed_symbol_is_stored_and_readjusted(tmp_path: Path) -> None:
+    listed = date(2026, 11, 17)
+    yahoo = FakeYahoo(first=listed)
+    store = PriceStore(tmp_path / "prices.db", yahoo)
+    start = date(2025, 1, 6)
+    assert [b.day for b in store.history("NEW", start, TODAY)] == weekdays(
+        listed, TODAY + timedelta(1)
+    )
+
+    yahoo.adjust = 0.5
+    bars = store.history("NEW", start, TODAY)
+
+    assert len(bars) == 4
+    assert all(b.adj_close == b.close * 0.5 for b in bars)
