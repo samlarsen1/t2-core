@@ -1,5 +1,7 @@
 # t2-core
 
+<p align="center"><img src="docs/images/t2-core.jpg" width="320" alt="t2-core: a robot cube; it has rows of sockets on its side, and its screen shows gears and the word CORE"></p>
+
 Shared library for the T2 droids. It holds one thing: **the price store**, one daily
 price source and cache that every droid, the trade ledger and the backtester can share.
 
